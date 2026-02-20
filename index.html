@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KMATRIX | MASTER OS</title>
+    <link rel="manifest" href="manifest.json">
+    <script>
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('sw.js');
+        }
+    </script>
+    <style>
+        :root {
+            --neon: #00ffcc;
+            --accent: #ff0000; 
+            --bg: #050505;
+            --glass: rgba(0, 255, 204, 0.15);
+            --social: #bc13fe;
+        }
+
+        body {
+            margin: 0; background-color: var(--bg); color: var(--neon);
+            font-family: 'Courier New', monospace; height: 100vh;
+            overflow: hidden; display: flex; justify-content: center; align-items: center;
+        }
+
+        #canvas-bg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; }
+
+        /* BOOT SEQUENCE */
+        #boot-loader {
+            position: fixed; font-size: 3.5rem; font-weight: 900; color: var(--accent);
+            text-shadow: 0 0 20px var(--accent); text-align: center; z-index: 2000;
+            transition: opacity 0.8s; text-transform: uppercase; padding: 20px;
+        }
+
+        .screen { display: none; flex-direction: column; align-items: center; width: 95%; max-width: 1400px; z-index: 10; position: relative; height: 90vh; }
+        .active { display: flex; }
+
+        /* DASHBOARD */
+        .social-dock { display: flex; gap: 15px; margin-bottom: 15px; padding: 10px; background: rgba(0, 0, 0, 0.8); border: 1px solid var(--social); }
+        .social-icon { cursor: pointer; color: var(--social); text-decoration: none; font-size: 0.8rem; font-weight: bold; }
+        .top-nav { width: 100%; display: flex; gap: 10px; margin-bottom: 20px; }
+        
+        .dashboard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; width: 100%; }
+        .card { border: 1px solid var(--neon); padding: 25px; cursor: pointer; background: var(--glass); transition: 0.3s; }
+        .card:hover { background: var(--neon); color: #000; box-shadow: 0 0 25px var(--neon); }
+
+        /* WINDOWS */
+        .window {
+            display: none; position: fixed; top: 2%; left: 2%; width: 96%; height: 92%;
+            background: #000; border: 2px solid var(--neon); flex-direction: column; z-index: 100;
+        }
+        .win-header { background: var(--neon); color: #000; padding: 12px; display: flex; justify-content: space-between; font-weight: bold; }
+        .win-body { padding: 20px; flex-grow: 1; overflow-y: auto; display: flex; gap: 20px; }
+
+        /* TOOLS */
+        textarea { width: 100%; height: 100%; background: #000; color: #fff; border: 1px solid #333; padding: 15px; font-family: monospace; font-size: 1.1rem; resize: none; outline: none; }
+        #console-out, #ghost-display { background: #000; color: #0f0; border: 1px solid var(--neon); padding: 10px; overflow-y: auto; font-size: 0.9rem; }
+        
+        button { background: transparent; color: var(--neon); border: 1px solid var(--neon); padding: 10px 20px; cursor: pointer; text-transform: uppercase; font-weight: bold; margin-top: 10px;}
+        button:hover { background: var(--neon); color: #000; }
+        
+        /* SEARCH HISTORY */
+        #search-history { margin-top: 10px; font-size: 0.8rem; color: #666; max-height: 100px; overflow-y: auto; text-align: left; width: 100%; }
+
+        #status-bar { position: fixed; bottom: 0; width: 100%; height: 30px; background: var(--neon); color: #000; display: flex; justify-content: space-between; align-items: center; padding: 0 20px; font-size: 0.8rem; box-sizing: border-box; }
+    </style>
+</head>
+<body>
+
+    <canvas id="canvas-bg"></canvas>
+    <div id="boot-loader">SYSTEM OFFLINE</div>
+
+    <div id="scr-intro" class="screen">
+        <h1 style="font-size: 6rem; letter-spacing: 20px; text-shadow: 0 0 30px var(--neon);">KMATRIX</h1>
+        <button onclick="next('scr-form')">INITIALIZE NEURAL LINK</button>
+    </div>
+
+    <div id="scr-form" class="screen">
+        <div style="border: 2px solid var(--neon); padding: 50px; background: rgba(0,0,0,0.95); text-align: center;">
+            <h2>IDENTIFY OPERATOR</h2>
+            <input type="text" id="username" placeholder="NAME" style="background:#111; border:1px solid var(--neon); color:#fff; padding:15px; width:300px; margin-bottom:20px;">
+            <br>
+            <input type="email" placeholder="SECURE EMAIL" style="background:#111; border:1px solid var(--neon); color:#fff; padding:15px; width:300px; margin-bottom:20px;">
+            <br>
+            <button onclick="login()" style="width:100%;">POWER ON OS</button>
+        </div>
+    </div>
+
+    <div id="scr-dash" class="screen">
+        <div class="social-dock">
+            <a href="https://www.tiktok.com" target="_blank" class="social-icon">TIKTOK</a>
+            <a href="https://www.instagram.com" target="_blank" class="social-icon">INSTAGRAM</a>
+            <a href="https://web.whatsapp.com" target="_blank" class="social-icon">WHATSAPP</a>
+            <a href="https://www.youtube.com" target="_blank" class="social-icon">YOUTUBE</a>
+        </div>
+
+        <div class="top-nav">
+            <input type="text" id="dash-query" placeholder="Type to search the global net..." style="flex-grow:1; background:#111; border:1px solid var(--neon); color:#fff; padding:10px;">
+            <button onclick="executeSearch('dash-query')">SEARCH</button>
+        </div>
+        <div id="search-history">History: [None]</div>
+
+        <h1 style="align-self: flex-start; margin: 20px 0;">HI <span id="user-display"></span>. ACCESS GRANTED.</h1>
+        
+        <div class="dashboard-grid">
+            <div class="card" onclick="openWin('win-compiler')"><h3>[ IDE COMPILER ]</h3><p>Massive Workspace. Multi-lang Support.</p></div>
+            <div class="card" onclick="openWin('win-teacher')"><h3>[ NEURAL TUTOR ]</h3><p>Expert to Simple mode adaptive learning.</p></div>
+            <div class="card" onclick="openWin('win-ghost')"><h3>[ GHOST PROT ]</h3><p>Active Cloaking & Packet Routing.</p></div>
+        </div>
+    </div>
+
+    <div id="win-compiler" class="window">
+        <div class="win-header"><span>IDE_CONSOLE</span><span onclick="closeWin('win-compiler')" style="cursor:pointer;">X</span></div>
+        <div class="win-body" style="flex-direction: column;">
+            <textarea id="code-input" spellcheck="false">// Code here
+console.log("KMATRIX IDE initialized.");</textarea>
+            <div id="console-out" style="height: 150px; margin-top:10px;"></div>
+            <button onclick="runCode()">EXECUTE</button>
+        </div>
+    </div>
+
+    <div id="win-teacher" class="window">
+        <div class="win-header"><span>NEURAL_TUTOR</span><span onclick="closeWin('win-teacher')" style="cursor:pointer;">X</span></div>
+        <div class="win-body" style="flex-direction:column;">
+            <h2 id="tutor-title">Module 1: Variables</h2>
+            <p id="tutor-desc">Loading knowledge...</p>
+            <div id="tutor-code" style="background:#111; color:#cecece; padding:15px; border-left:4px solid var(--social); white-space:pre;"></div>
+            <div style="display:flex; gap:10px;">
+                <button onclick="tutorNext()">NEXT LESSON</button>
+                <button onclick="tutorStuck()" style="border-color:var(--accent); color:var(--accent);">IM STUCK (SIMPLIFY)</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="win-ghost" class="window">
+        <div class="win-header"><span>GHOST_UPLINK</span><span onclick="closeWin('win-ghost')" style="cursor:pointer;">X</span></div>
+        <div class="win-body">
+            <div id="ghost-display" style="flex:1;">TERMINAL READY...</div>
+            <button onclick="startActiveGhost()" style="height:fit-content;">ACTIVATE CLOAK</button>
+        </div>
+    </div>
+
+    <div id="status-bar">
+        <div id="sys-log">SYSTEM: STANDBY</div>
+        <div id="clock">00:00:00</div>
+    </div>
+
+    <script>
+        // BOOT LOGIC
+        const bootPhrases = ["We program together.", "Don't give up, I'm here.", "Let's fix it.", "KMATRIX INITIALIZED."];
+        let bIdx = 0;
+        function runBoot() {
+            const loader = document.getElementById('boot-loader');
+            if(bIdx < bootPhrases.length) {
+                loader.style.opacity = 0;
+                setTimeout(() => {
+                    loader.innerText = bootPhrases[bIdx];
+                    loader.style.opacity = 1; bIdx++;
+                    setTimeout(runBoot, 1800);
+                }, 500);
+            } else {
+                loader.style.display = 'none';
+                document.getElementById('scr-intro').classList.add('active');
+            }
+        }
+        window.onload = runBoot;
+
+        function next(id) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+        }
+
+        function login() {
+            const name = document.getElementById('username').value || "OPERATOR";
+            document.getElementById('user-display').innerText = name.toUpperCase();
+            document.getElementById('sys-log').innerText = `HI ${name.toUpperCase()} | SEARCH ENGINE ONLINE`;
+            next('scr-dash');
+            updateTutor();
+        }
+
+        function executeSearch(id) {
+            const q = document.getElementById(id).value;
+            if(q) {
+                const hist = document.getElementById('search-history');
+                hist.innerHTML += ` | ${q}`;
+                window.open(`https://www.google.com/search?q=${encodeURIComponent(q)}`, '_blank');
+            }
+        }
+
+        function openWin(id) { document.getElementById(id).style.display = 'flex'; }
+        function closeWin(id) { document.getElementById(id).style.display = 'none'; }
+
+        // COMPILER
+        function runCode() {
+            const code = document.getElementById('code-input').value;
+            const out = document.getElementById('console-out');
+            out.innerHTML = "";
+            try {
+                const oldLog = console.log;
+                console.log = (m) => { out.innerHTML += `> ${m}<br>`; };
+                eval(code);
+                console.log = oldLog;
+            } catch(e) { out.innerHTML = `<span style="color:red;">> ERR: ${e.message}</span>`; }
+        }
+
+        // GHOST
+        function startActiveGhost() {
+            const display = document.getElementById('ghost-display');
+            display.innerHTML = "INITIATING PACKET ENCRYPTION...";
+            ["IP Spoofing...", "Japanese Proxy...", "AES-256 Tunnel...", "GHOST ACTIVE."].forEach((s, i) => {
+                setTimeout(() => { display.innerHTML += `<br>[OK] ${s}`; }, i * 800);
+            });
+        }
+
+        // ADAPTIVE TUTOR
+        let lessonIdx = 0;
+        let isSimplified = false;
+        const library = [
+            { t: "Variables", d: "Memory allocation using stack pointers.", s: "Variables are named boxes for data.", c: "let x = 10;" },
+            { t: "Functions", d: "Subroutines with encapsulated scope.", s: "A machine that takes input and gives output.", c: "function run() { }" }
+        ];
+        function updateTutor() {
+            const l = library[lessonIdx];
+            document.getElementById('tutor-title').innerText = l.t;
+            document.getElementById('tutor-desc').innerText = isSimplified ? l.s : l.d;
+            document.getElementById('tutor-code').innerText = l.c;
+        }
+        function tutorNext() { lessonIdx = (lessonIdx + 1) % library.length; isSimplified = false; updateTutor(); }
+        function tutorStuck() { isSimplified = true; updateTutor(); }
+
+        // CLOCK & MATRIX
+        setInterval(() => { document.getElementById('clock').innerText = new Date().toLocaleTimeString(); }, 1000);
+        const canvas = document.getElementById('canvas-bg');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+        const drops = Array(Math.floor(canvas.width/14)).fill(1);
+        function draw() {
+            ctx.fillStyle = "rgba(0,0,0,0.05)"; ctx.fillRect(0,0,canvas.width,canvas.height);
+            ctx.fillStyle = "#00ffcc";
+            drops.forEach((y, i) => {
+                ctx.fillText(Math.floor(Math.random()*2), i*14, y*14);
+                if(y*14 > canvas.height && Math.random() > 0.975) drops[i] = 0;
+                drops[i]++;
+            });
+        }
+        setInterval(draw, 33);
+    </script>
+</body>
+</html>
