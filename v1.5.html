@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KMATRIX | MASTER OS</title>
+    <style>
+        :root {
+            --neon: #00ffcc;
+            --accent: #ff0000; 
+            --bg: #020202;
+            --glass: rgba(0, 255, 204, 0.1);
+            --social: #bc13fe;
+            --gold: #ffcc00;
+        }
+
+        body, html {
+            margin: 0; padding: 0;
+            background-color: var(--bg); color: var(--neon);
+            font-family: 'Courier New', monospace; height: 100vh;
+            overflow: hidden; display: flex; justify-content: center; align-items: center;
+        }
+
+        #canvas-bg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; opacity: 0.3; pointer-events: none; }
+
+        /* THE ORIGINAL COOL BOOT */
+        #boot-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: #000; z-index: 9999; display: flex; flex-direction: column;
+            justify-content: center; align-items: center;
+        }
+
+        .main-logo {
+            font-size: 6rem; letter-spacing: 25px; font-weight: 900;
+            text-shadow: 0 0 30px var(--neon); margin: 0;
+            animation: glitch 1s infinite;
+        }
+
+        .sub-logo { color: var(--gold); letter-spacing: 5px; margin-top: 10px; font-size: 1.2rem; }
+
+        #boot-logs {
+            margin-top: 30px; font-size: 0.8rem; color: #555; text-align: left;
+            width: 300px; height: 100px; overflow: hidden;
+        }
+
+        @keyframes glitch {
+            0% { transform: skew(0deg); }
+            20% { transform: skew(2deg); color: var(--accent); }
+            21% { transform: skew(0deg); color: var(--neon); }
+            100% { transform: skew(0deg); }
+        }
+
+        /* SCREEN MANAGEMENT */
+        .screen { display: none; flex-direction: column; align-items: center; width: 95%; max-width: 1200px; z-index: 10; position: relative; height: 90vh; }
+        .active { display: flex !important; }
+
+        /* AUTH BOX */
+        .auth-box { border: 1px solid var(--neon); padding: 50px; background: rgba(0,0,0,0.9); text-align: center; box-shadow: 0 0 80px rgba(0,255,204,0.1); }
+        input { background: #000; border: 1px solid var(--neon); color: #fff; padding: 15px; width: 300px; margin: 10px; outline: none; font-size: 1rem; }
+
+        /* DASHBOARD GRID */
+        .dashboard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; width: 100%; margin-top: 20px; }
+        .card { border: 1px solid var(--neon); padding: 30px; cursor: pointer; background: var(--glass); transition: 0.4s; text-align: center; position: relative; overflow: hidden;}
+        .card:hover { background: var(--neon); color: #000; box-shadow: 0 0 30px var(--neon); transform: translateY(-5px); }
+        .card h3 { margin: 0; letter-spacing: 3px; }
+
+        /* WINDOWS */
+        .window {
+            display: none; position: fixed; top: 5%; left: 5%; width: 90%; height: 85%;
+            background: #000; border: 2px solid var(--neon); flex-direction: column; z-index: 100;
+        }
+        .win-header { background: var(--neon); color: #000; padding: 12px; display: flex; justify-content: space-between; font-weight: bold; }
+        .win-body { padding: 25px; flex-grow: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+        /* UI BUTTONS */
+        button { 
+            background: transparent; color: var(--neon); border: 1px solid var(--neon); 
+            padding: 15px 30px; cursor: pointer; font-weight: bold; text-transform: uppercase; 
+            letter-spacing: 2px; transition: 0.3s;
+        }
+        button:hover { background: var(--neon); color: #000; box-shadow: 0 0 20px var(--neon); }
+
+        /* MINI GAME CANVAS */
+        #game-canvas { background: #050505; border: 1px solid #222; width: 100%; height: 450px; position: relative; overflow: hidden; }
+        .bug { position: absolute; width: 40px; height: 40px; background: var(--accent); color: white; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: bold; border-radius: 2px; cursor: pointer; }
+
+        #status-bar { 
+            position: fixed; bottom: 0; width: 100%; height: 40px; 
+            background: rgba(0, 255, 204, 0.15); border-top: 1px solid var(--neon);
+            color: var(--neon); display: flex; justify-content: space-between; 
+            align-items: center; padding: 0 25px; font-size: 0.9rem; z-index: 1000; backdrop-filter: blur(5px);
+        }
+
+        table { width: 100%; color: var(--neon); border-collapse: collapse; margin-top: 20px;}
+        th { color: var(--gold); border-bottom: 2px solid var(--neon); text-align: left; padding: 15px; }
+        td { padding: 12px; border-bottom: 1px solid #222; }
+    </style>
+</head>
+<body>
+
+    <canvas id="canvas-bg"></canvas>
+    
+    <div id="boot-screen">
+        <h1 class="main-logo">KMATRIX</h1>
+        <div class="sub-logo">PRODUCT OF KEYLAN MBILINYI</div>
+        <div id="boot-logs"></div>
+        <button id="init-btn" style="margin-top: 40px; display: none;" onclick="showAuth()">INITIALIZE NEURAL LINK</button>
+    </div>
+
+    <div id="scr-auth" class="screen">
+        <div class="auth-box">
+            <h2 style="letter-spacing: 8px; margin-bottom: 30px;">IDENTIFY OPERATOR</h2>
+            <input type="text" id="username" placeholder="OPERATOR ID" autocomplete="off">
+            <br>
+            <input type="password" id="password" placeholder="SECURE PASSCODE">
+            <br><br>
+            <button onclick="handleAuth()">POWER ON OS (ENTER)</button>
+            <p id="auth-msg" style="color: var(--accent); margin-top: 15px; font-weight: bold;"></p>
+        </div>
+    </div>
+
+    <div id="scr-dash" class="screen">
+        <div style="width: 100%; display: flex; justify-content: space-between; align-items: center;">
+            <h1 style="font-size: 1.5rem;">ACCESS GRANTED // <span id="user-display" style="color:var(--gold)"></span></h1>
+            <p style="color: #444; font-style: italic;">"Greatness is encrypted in your habits."</p>
+        </div>
+
+        <div style="width: 100%; display: flex; gap: 15px; margin: 25px 0;">
+            <input type="text" id="dash-query" placeholder="Search the global network..." style="flex-grow:1; background:#000; border:1px solid var(--neon); color:#fff; padding:15px;">
+            <button onclick="executeSearch()">SEARCH</button>
+        </div>
+
+        <div class="dashboard-grid">
+            <div class="card" onclick="openWin('win-game')"><h3>[ BUG HUNTER ]</h3><p>Difficulty-based Coding Game</p></div>
+            <div class="card" onclick="openWin('win-stats')"><h3>[ RANKINGS ]</h3><p>Operator Leaderboard</p></div>
+            <div class="card" onclick="openWin('win-history')"><h3>[ LOGS ]</h3><p>Recorded Net Activity</p></div>
+            <div class="card" onclick="openWin('win-compiler')"><h3>[ TERMINAL ]</h3><p>Advanced IDE Suite</p></div>
+        </div>
+    </div>
+
+    <div id="win-game" class="window">
+        <div class="win-header"><span>MODULE: BUG_HUNTER_SQUAD</span><span onclick="closeWin('win-game')" style="cursor:pointer;">[X]</span></div>
+        <div class="win-body">
+            <div style="display:flex; justify-content: space-between; margin-bottom: 15px;">
+                <div>DIFFICULTY: 
+                    <select id="game-diff" style="background:#000; color:var(--neon); border:1px solid var(--neon); padding:5px;">
+                        <option value="1">JUNIOR</option>
+                        <option value="2">SENIOR</option>
+                        <option value="3">ARCHITECT</option>
+                    </select>
+                </div>
+                <div>POINTS: <span id="current-score" style="color:var(--gold); font-size: 1.2rem;">0</span></div>
+            </div>
+            <div id="game-canvas"></div>
+            <button id="start-btn" onclick="startGame()" style="margin-top:15px; width:100%;">START SPRINT</button>
+        </div>
+    </div>
+
+    <div id="win-stats" class="window">
+        <div class="win-header"><span>OPERATOR_RANKINGS</span><span onclick="closeWin('win-stats')" style="cursor:pointer;">[X]</span></div>
+        <div class="win-body">
+            <table id="leaderboard-table">
+                <thead><tr><th>OPERATOR</th><th>XP SCORE</th><th>RANK</th></tr></thead>
+                <tbody id="leaderboard-body"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="win-history" class="window">
+        <div class="win-header"><span>NETWORK_LOGS</span><span onclick="closeWin('win-history')" style="cursor:pointer;">[X]</span></div>
+        <div class="win-body" id="history-content" style="white-space: pre-wrap; color: #666; font-size: 0.9rem;"></div>
+    </div>
+
+    <div id="win-compiler" class="window">
+        <div class="win-header"><span>K-TERMINAL_IDE</span><span onclick="closeWin('win-compiler')" style="cursor:pointer;">[X]</span></div>
+        <div class="win-body">
+            <textarea id="code-input" style="flex-grow:1; background:#080808; color:#fff; border:1px solid #222; padding:20px; font-family:'Consolas', monospace; font-size: 1.1rem; resize:none;">// Welcome to KMATRIX Kernel
+// Start coding...</textarea>
+            <button onclick="alert('Compiling binary...')">EXECUTE COMMAND</button>
+        </div>
+    </div>
+
+    <div id="status-bar">
+        <div>STATUS: <span style="color:var(--gold)">OPTIMAL</span> | USER: <span id="stat-user">GUEST</span></div>
+        <div style="display: flex; gap: 30px;">
+            <div>CPU: <span id="cpu-val">0%</span></div>
+            <div>RAM: <span id="ram-val">0%</span></div>
+            <div id="clock">00:00:00</div>
+        </div>
+    </div>
+
+    <script>
+        // COOL BOOT SEQUENCE LOGIC
+        const logs = [
+            "> Initializing K-Kernel...",
+            "> Loading Keylan Mbilinyi Core...",
+            "> Mounting Neural Interface...",
+            "> Establishing Secure Link...",
+            "> Bypassing Proxy...",
+            "> KMATRIX ONLINE."
+        ];
+        let lIdx = 0;
+        const logBox = document.getElementById('boot-logs');
+
+        function startBoot() {
+            if(lIdx < logs.length) {
+                logBox.innerHTML += logs[lIdx] + "<br>";
+                lIdx++;
+                setTimeout(startBoot, 600);
+            } else {
+                document.getElementById('init-btn').style.display = 'block';
+            }
+        }
+        window.onload = startBoot;
+
+        function showAuth() {
+            document.getElementById('boot-screen').style.display = 'none';
+            document.getElementById('scr-auth').classList.add('active');
+        }
+
+        // USER AUTH & DATA
+        let currentUser = null;
+        let users = JSON.parse(localStorage.getItem('kmatrix_vault')) || {};
+
+        function handleAuth() {
+            const u = document.getElementById('username').value.trim();
+            const p = document.getElementById('password').value.trim();
+            const msg = document.getElementById('auth-msg');
+
+            if(!u || !p) { msg.innerText = "ACCESS DENIED: EMPTY FIELDS"; return; }
+
+            if(users[u]) {
+                if(users[u].password === p) proceed(u);
+                else msg.innerText = "ACCESS DENIED: INVALID PASSCODE";
+            } else {
+                users[u] = { password: p, score: 0, history: [] };
+                localStorage.setItem('kmatrix_vault', JSON.stringify(users));
+                proceed(u);
+            }
+        }
+
+        function proceed(u) {
+            currentUser = u;
+            document.getElementById('scr-auth').classList.remove('active');
+            document.getElementById('scr-dash').classList.add('active');
+            document.getElementById('user-display').innerText = u.toUpperCase();
+            document.getElementById('stat-user').innerText = u.toUpperCase();
+            updateLeaderboard();
+        }
+
+        function executeSearch() {
+            const q = document.getElementById('dash-query').value;
+            if(q && currentUser) {
+                users[currentUser].history.push(`[${new Date().toLocaleTimeString()}] SEARCH: ${q}`);
+                localStorage.setItem('kmatrix_vault', JSON.stringify(users));
+                window.open(`https://www.google.com/search?q=${encodeURIComponent(q)}`, '_blank');
+            }
+        }
+
+        function openWin(id) { 
+            document.getElementById(id).style.display = 'flex'; 
+            if(id === 'win-history') document.getElementById('history-content').innerText = users[currentUser].history.join('\n') || "No logs found.";
+        }
+        function closeWin(id) { document.getElementById(id).style.display = 'none'; }
+
+        // MINI GAME LOGIC
+        let gameActive = false; let score = 0;
+        function startGame() {
+            if(gameActive) return; gameActive = true; score = 0;
+            document.getElementById('current-score').innerText = score;
+            document.getElementById('start-btn').style.display = 'none';
+            const canvas = document.getElementById('game-canvas');
+            const diff = parseInt(document.getElementById('game-diff').value);
+            const spawnInterval = setInterval(() => { if(gameActive) createBug(canvas, diff); }, 700 / diff);
+            setTimeout(() => {
+                gameActive = false; clearInterval(spawnInterval); canvas.innerHTML = "";
+                document.getElementById('start-btn').style.display = 'block';
+                if(score > users[currentUser].score) { users[currentUser].score = score; localStorage.setItem('kmatrix_vault', JSON.stringify(users)); updateLeaderboard(); }
+                alert("SPRINT COMPLETE. XP EARNED: " + score);
+            }, 15000);
+        }
+
+        function createBug(parent, diff) {
+            const bug = document.createElement('div');
+            bug.className = 'bug'; bug.innerText = "ERROR";
+            bug.style.left = Math.random() * (parent.offsetWidth - 50) + "px";
+            bug.style.top = "-50px";
+            parent.appendChild(bug);
+            let pos = -50;
+            const move = setInterval(() => {
+                pos += (3 + diff * 2);
+                bug.style.top = pos + "px";
+                if(pos > parent.offsetHeight) { clearInterval(move); bug.remove(); }
+            }, 30);
+            bug.onclick = () => { score += 10; document.getElementById('current-score').innerText = score; clearInterval(move); bug.remove(); };
+        }
+
+        function updateLeaderboard() {
+            const body = document.getElementById('leaderboard-body');
+            body.innerHTML = "";
+            const sorted = Object.entries(users).sort((a,b) => b[1].score - a[1].score);
+            sorted.forEach(([name, data]) => {
+                let rank = data.score > 200 ? "ARCHITECT" : (data.score > 80 ? "SENIOR" : "JUNIOR");
+                body.innerHTML += `<tr><td>${name}</td><td>${data.score} XP</td><td>${rank}</td></tr>`;
+            });
+        }
+
+        // BACKGROUND & STATS
+        setInterval(() => {
+            document.getElementById('clock').innerText = new Date().toLocaleTimeString();
+            document.getElementById('cpu-val').innerText = (Math.random() * 6).toFixed(1) + "%";
+            document.getElementById('ram-val').innerText = (Math.random() * 5 + 15).toFixed(0) + "%";
+        }, 1500);
+
+        const canvas = document.getElementById('canvas-bg');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+        const drops = Array(Math.floor(canvas.width/15)).fill(1);
+        function draw() {
+            ctx.fillStyle = "rgba(0,0,0,0.05)"; ctx.fillRect(0,0,canvas.width,canvas.height);
+            ctx.fillStyle = "#00ffcc";
+            drops.forEach((y, i) => {
+                ctx.fillText(Math.floor(Math.random()*2), i*15, y*15);
+                if(y*15 > canvas.height && Math.random() > 0.975) drops[i] = 0;
+                drops[i]++;
+            });
+        }
+        setInterval(draw, 33);
+
+        document.addEventListener('keydown', (e) => {
+            if(e.key === 'Enter') {
+                if(document.getElementById('scr-auth').classList.contains('active')) handleAuth();
+                else if(document.activeElement.id === 'dash-query') executeSearch();
+            }
+        });
+    </script>
+</body>
+</html>
